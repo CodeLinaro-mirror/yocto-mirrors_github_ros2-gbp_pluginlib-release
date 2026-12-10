@@ -2,6 +2,9 @@
 Changelog for package pluginlib
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+5.8.6 (2026-12-09)
+------------------
+
 5.8.5 (2026-08-31)
 ------------------
 * Fix pluginlib_enable_plugin_testing() docstring pitfalls. (`#305 <https://github.com/ros/pluginlib/issues/305>`_) (`#306 <https://github.com/ros/pluginlib/issues/306>`_)
