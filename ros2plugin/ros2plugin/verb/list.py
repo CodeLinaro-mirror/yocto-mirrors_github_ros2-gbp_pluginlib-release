@@ -67,10 +67,7 @@ class ListVerb(VerbExtension):
                     print(f'Package {package_name} not found.')
                     continue
 
-                # The ament index stores the path with forward slashes, so normalize it
-                # to get native separators on all platforms.
-                plugin_xml = os.path.normpath(
-                    os.path.join(package_prefix, package_plugin_resource))
+                plugin_xml = os.path.join(package_prefix, package_plugin_resource)
                 if not os.path.isfile(plugin_xml):
                     print(f'XML manifest {os.path.basename(plugin_xml)} not found.')
                     continue
@@ -84,17 +81,15 @@ class ListVerb(VerbExtension):
                     )
                     continue
 
-                for elem in tree.iter('class'):
-                    plugin_type = elem.get('type')
-                    base_class_type = elem.get('base_class_type')
-                    if plugin_type is None or base_class_type is None:
-                        print(
-                            f"Skipping class without 'type' or 'base_class_type' "
-                            f'in {plugin_xml}.'
+                for elem in tree.iter():
+                    if elem.tag == 'class':
+                        try:
+                            plugin_name = elem.attrib['name']
+                        except KeyError:
+                            plugin_name = elem.attrib['type']
+                        plugins.append(PluginInfo(
+                            plugin_name, elem.attrib['type'], elem.attrib['base_class_type'])
                         )
-                        continue
-                    plugins.append(PluginInfo(
-                        elem.get('name', plugin_type), plugin_type, base_class_type))
 
             if any(plugins):
                 print(*[f'\t{p.name} [{p.type}] (base: {p.base})' for p in plugins], sep='\n')

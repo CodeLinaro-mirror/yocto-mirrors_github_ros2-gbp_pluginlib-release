@@ -52,15 +52,14 @@ template<class T>
 class ClassLoader : public ClassLoaderBase
 {
 public:
-  using ClassMapIterator = typename std::map<std::string, ClassDesc>::iterator;
+  typedef typename std::map<std::string, ClassDesc>::iterator ClassMapIterator;
 
   /**
    * \param package The package containing the base class
    * \param base_class The type of the base class for classes to be loaded
-   * \param attrib_name The attribute being exported in the ament resource index, defaults to
-   *   "plugin"
-   * \param plugin_xml_paths The list of paths of plugin.xml files, defaults to be looked up in
-   *   the ament resource index
+   * \param attrib_name The attribute to search for in manifest.xml files, defaults to "plugin"
+   * \param plugin_xml_paths The list of paths of plugin.xml files, defaults to be crawled via
+   *   ros::package::getPlugins()
    * \throws pluginlib::ClassLoaderException if package manifest cannot be found
    */
   ClassLoader(
@@ -85,8 +84,8 @@ public:
    * \throws pluginlib::CreateClassException when the class cannot be instantiated
    * \return An instance of the class
    */
-  template<typename ... Args>
-  requires class_loader::InterfaceConstructible<T, Args...>
+  template<typename ... Args,
+    std::enable_if_t<class_loader::is_interface_constructible_v<T, Args...>, bool> = true>
   std::shared_ptr<T> createSharedInstance(const std::string & lookup_name, Args && ... args);
 
   /// Create an instance of a desired class.
@@ -107,8 +106,8 @@ public:
    * \throws pluginlib::CreateClassException when the class cannot be instantiated
    * \return An instance of the class
    */
-  template<typename ... Args>
-  requires class_loader::InterfaceConstructible<T, Args...>
+  template<typename ... Args,
+    std::enable_if_t<class_loader::is_interface_constructible_v<T, Args...>, bool> = true>
   UniquePtr<T> createUniqueInstance(const std::string & lookup_name, Args && ... args);
 
   /// Create an instance of a desired class.
@@ -127,8 +126,8 @@ public:
    * \throws pluginlib::CreateClassException when the class cannot be instantiated
    * \return An instance of the class
    */
-  template<typename ... Args>
-  requires class_loader::InterfaceConstructible<T, Args...>
+  template<typename ... Args,
+    std::enable_if_t<class_loader::is_interface_constructible_v<T, Args...>, bool> = true>
   T * createUnmanagedInstance(const std::string & lookup_name, Args && ... args);
 
   /// Return a list of all available plugin manifest paths for this ClassLoader's base class type.
@@ -266,8 +265,9 @@ private:
 
   /// Get a list of paths to try to find a library.
   /**
-   * Plugin libraries can be found in the library directories of the exporting
-   * package's install prefix.
+   * As we transition from rosbuild to Catkin build systems, plugins can be
+   * found in the old rosbuild place (pkg_name/lib usually) or somewhere in the
+   * Catkin build space.
    */
   std::vector<std::string> getAllLibraryPathsToTry(
     const std::string & library_name,
